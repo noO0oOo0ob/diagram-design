@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test suite for the additive skills/diagram-design-detail companion skill."""
+"""Self-test suite for the additive skills/diagram-design-detail companion skill (v2.0)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DETAIL_DIR = ROOT / "skills" / "diagram-design-detail"
 CHECK_DETAIL = DETAIL_DIR / "scripts" / "check_detail.py"
 RENDER_BAND = DETAIL_DIR / "scripts" / "render_capability_band.py"
-TEMPLATE = DETAIL_DIR / "assets" / "template-panorama.html"
+ARCH_TEMPLATE = DETAIL_DIR / "assets" / "template-architecture-panorama.html"
+SEQ_TEMPLATE = DETAIL_DIR / "assets" / "template-sequence-detail.html"
 UPSTREAM_VERIFY_GEO = ROOT / "skills" / "diagram-design" / "scripts" / "verify_geometry.py"
 
 
@@ -22,39 +23,36 @@ def run(cmd: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
 
 
-def test_template_strict() -> None:
-    res = run([sys.executable, str(CHECK_DETAIL), "--strict-prose", str(TEMPLATE)])
-    assert res.returncode == 0, f"template failed --strict-prose:\n{res.stdout}\n{res.stderr}"
-    assert "OK " in res.stdout
+def test_shipped_templates_strict() -> None:
+    for tpl in (ARCH_TEMPLATE, SEQ_TEMPLATE):
+        res = run([sys.executable, str(CHECK_DETAIL), "--strict", str(tpl)])
+        assert res.returncode == 0, f"{tpl.name} failed check_detail --strict:\n{res.stdout}\n{res.stderr}"
+        assert "OK " in res.stdout
 
 
-def test_prose_lint_modes() -> None:
-    prose_html = TEMPLATE.read_text(encoding="utf-8").replace(
-        '<div class="kv-grid">',
-        '<ul class="sub-list">'
-        "<li>This is a long explanatory prose bullet sentence describing an internal subsystem mechanism in full sentences instead of visual chips.</li>"
-        "<li>Another multi-clause narrative bullet explaining synchronous validation, fallback routing, and retry scheduling inside the card.</li>"
-        "<li>A third lengthy bullet paragraph that turns an architecture card into a boxed Markdown cheatsheet rather than a visual blueprint.</li>"
-        '</ul><div class="kv-grid">',
-        1,
+def test_callout_anchor_sync_check() -> None:
+    broken = ARCH_TEMPLATE.read_text(encoding="utf-8").replace('data-callout-key="3"', 'data-callout-key="99"')
+    with tempfile.TemporaryDirectory(prefix="test-detail-sync-") as tmp:
+        p = Path(tmp) / "broken_sync.html"
+        p.write_text(broken, encoding="utf-8")
+        res = run([sys.executable, str(CHECK_DETAIL), "--skip-upstream", str(p)])
+        assert res.returncode != 0, "expected anchor/card mismatch to fail"
+        assert "no matching external" in res.stdout and "no matching data-callout-anchor" in res.stdout
+
+
+def test_rejects_html_only_box_soup() -> None:
+    box_soup = (
+        "<!DOCTYPE html><html><head><title>Bad</title>"
+        "<style>@media print { body { margin: 0; } }</style></head>"
+        "<body><h1>Bad Wall</h1><div class='kernel-grid'><div class='module-card'><div class='sub-block'>x</div></div></div></body></html>"
     )
-    with tempfile.TemporaryDirectory(prefix="test-detail-") as tmp:
-        p = Path(tmp) / "prose.html"
-        p.write_text(prose_html, encoding="utf-8")
-
-        # Default mode: soft WARN (exit 0)
-        res_warn = run([sys.executable, str(CHECK_DETAIL), str(p)])
-        assert res_warn.returncode == 0, f"default prose lint should warn, not fail:\n{res_warn.stdout}"
-        assert "WARN:" in res_warn.stdout, f"expected prose WARN:\n{res_warn.stdout}"
-
-        # Strict mode: fails on prose wall
-        res_strict = run([sys.executable, str(CHECK_DETAIL), "--strict-prose", str(p)])
-        assert res_strict.returncode != 0, "expected --strict-prose to fail on prose wall"
-
-        # Escape hatch: --allow-prose silences warning
-        res_allow = run([sys.executable, str(CHECK_DETAIL), "--allow-prose", str(p)])
-        assert res_allow.returncode == 0, f"--allow-prose failed:\n{res_allow.stdout}"
-        assert "WARN:" not in res_allow.stdout, f"--allow-prose should silence warnings:\n{res_allow.stdout}"
+    with tempfile.TemporaryDirectory(prefix="test-detail-soup-") as tmp:
+        p = Path(tmp) / "soup.html"
+        p.write_text(box_soup, encoding="utf-8")
+        res = run([sys.executable, str(CHECK_DETAIL), "--skip-upstream", str(p)])
+        assert res.returncode != 0, "expected HTML-only box-soup without primary SVG to fail"
+        assert "missing primary <svg" in res.stdout
+        assert "nested HTML dashboard pattern" in res.stdout
 
 
 def test_parametric_capability_band() -> None:
@@ -82,10 +80,12 @@ def test_hermes_install_scan() -> None:
 
 
 def main() -> int:
-    test_template_strict()
-    print("OK: template-panorama.html passes check_detail --strict-prose + upstream self_check/verify_geometry")
-    test_prose_lint_modes()
-    print("OK: prose-density lint warns by default, fails with --strict-prose, silences with --allow-prose")
+    test_shipped_templates_strict()
+    print("OK: template-architecture-panorama.html and template-sequence-detail.html pass check_detail --strict + upstream self_check/verify_geometry")
+    test_callout_anchor_sync_check()
+    print("OK: external keyed callout anchor 1-to-1 sync check rejects mismatches")
+    test_rejects_html_only_box_soup()
+    print("OK: HTML-only nested box-soup dashboard without primary SVG is rejected")
     test_parametric_capability_band()
     print("OK: render_capability_band.py --demo produces accessible SVG with 0 upstream geometry findings")
     test_hermes_install_scan()

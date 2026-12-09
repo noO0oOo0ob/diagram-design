@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Unified verifier for diagram-design-detail HTML files.
+"""Unified verifier for diagram-design-detail HTML files (v2.0).
 
 Checks:
 1. Single-file self-contained safety (no local external scripts/images; --offline forbids Google Fonts).
 2. Editorial hygiene (no JetBrains Mono, no box-shadow halos, @media print present).
-3. Document completeness (non-empty <title>, <h1>, .canvas/.frame layout container).
-4. Accessible SVG contract on embedded non-decorative <svg> elements.
-5. Visual-first prose-density soft lint (WARN by default, silenced by --allow-prose):
-   flags long bullet sentences or boxed paragraphs inside architecture cards.
+3. Pure-SVG diagram contract: requires a primary meaningful <svg role="img"> with accessible
+   <title>/<desc> and real connectors (prevents degenerating into an HTML box-soup dashboard).
+4. Anti-clutter guardrails: flags nested HTML dashboard walls (module-card/sub-block) and
+   decorative tag/badge spam.
+5. External keyed detail card sync: verifies every data-callout-key outside the <svg> matches
+   a data-callout-anchor inside the <svg> (1-to-1) and caps external cards at 5.
 6. Automatic cascade to sibling ../diagram-design/scripts/self_check.py and
-   verify_geometry.py (unless --skip-upstream) for deep SVG geometry verification.
+   verify_geometry.py (unless --skip-upstream) enforcing all 6 orthogonal connector rules.
 """
 
 from __future__ import annotations
@@ -24,49 +26,8 @@ from pathlib import Path
 
 ALLOWED_EXTERNAL_LINK_PREFIX = "https://fonts.googleapis.com/"
 BANNED_FONTS = ("jetbrains mono",)
-
-# Classes exempt from in-card prose warnings (page/band chrome, captions)
-PROSE_EXEMPT_CLASSES = {
-    "eyebrow",
-    "thesis",
-    "band-sub",
-    "caption",
-    "footnote",
-    "qualitative-note",
-}
-
-VOID_TAGS = {
-    "area",
-    "base",
-    "br",
-    "col",
-    "embed",
-    "hr",
-    "img",
-    "input",
-    "link",
-    "meta",
-    "param",
-    "source",
-    "track",
-    "wbr",
-}
-
-
-def effective_text_len(text: str) -> float:
-    """Estimate visual reading weight: CJK/fullwidth=1.0, ASCII non-space char=0.5."""
-    cleaned = re.sub(r"\s+", " ", text).strip()
-    if not cleaned:
-        return 0.0
-    total = 0.0
-    for ch in cleaned:
-        if ch.isspace():
-            continue
-        if ord(ch) > 127:
-            total += 1.0
-        else:
-            total += 0.5
-    return total
+BOX_SOUP_CLASSES = {"module-card", "sub-block", "kernel-grid", "sub-list"}
+DECORATIVE_TAG_CLASSES = {"tag-chip", "mode-pill", "band-tag", "band-badge"}
 
 
 class DetailParser(HTMLParser):
@@ -82,21 +43,15 @@ class DetailParser(HTMLParser):
         self.duplicate_ids: list[tuple[str, int, int]] = []
         self.external_violations: list[tuple[int, str]] = []
         self.google_fonts_lines: list[int] = []
-        self.has_canvas = False
         self.svg_stack: list[dict] = []
         self.svgs: list[dict] = []
         self._capture_svg_text: tuple[dict, str] | None = None
 
-        # Tag-accurate card nesting stack for prose-density linting
-        self._card_depth = 0
-        self._tag_is_card_stack: list[tuple[str, bool]] = []
-        self._ul_stack: list[dict] = []
-        self._capture_prose: dict | None = None
-        self.prose_blocks: list[dict] = []
-        self.prose_uls: list[dict] = []
-
-    def _is_card_class(self, cls_set: set[str]) -> bool:
-        return bool(cls_set & {"module-card", "sub-block", "ext-card", "card"})
+        # v2.0 editorial & anchor tracking
+        self.svg_anchors: list[tuple[int, str]] = []
+        self.external_keys: list[tuple[int, str]] = []
+        self.box_soup_hits: list[tuple[int, str]] = []
+        self.decorative_tag_count = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         line = self.getpos()[0]
@@ -110,11 +65,24 @@ class DetailParser(HTMLParser):
             else:
                 self.ids[ident] = line
 
-        is_card = self._is_card_class(cls_set)
-        if tag not in VOID_TAGS:
-            self._tag_is_card_stack.append((tag, is_card))
-            if is_card:
-                self._card_depth += 1
+        if self.svg_stack:
+            anchor = attr_map.get("data-callout-anchor", "").strip()
+            if anchor:
+                self.svg_anchors.append((line, anchor))
+            cur = self.svg_stack[-1]
+            if tag in ("line", "path") and attr_map.get("marker-end"):
+                cur["edge_count"] += 1
+            elif tag == "rect":
+                cur["rect_count"] += 1
+        else:
+            key = attr_map.get("data-callout-key", "").strip()
+            if key:
+                self.external_keys.append((line, key))
+            soup = cls_set & BOX_SOUP_CLASSES
+            if soup:
+                self.box_soup_hits.append((line, ", ".join(sorted(soup))))
+            if cls_set & DECORATIVE_TAG_CLASSES:
+                self.decorative_tag_count += 1
 
         if tag == "style":
             self.in_style = True
@@ -144,9 +112,6 @@ class DetailParser(HTMLParser):
             src = attr_map.get("src", "")
             if src and not src.startswith("data:"):
                 self.external_violations.append((line, f"disallowed external <{tag} src={src!r}>"))
-        elif tag in ("main", "div"):
-            if "canvas" in cls_set or "frame" in cls_set:
-                self.has_canvas = True
         elif tag == "svg":
             svg_info = {
                 "line": line,
@@ -159,6 +124,8 @@ class DetailParser(HTMLParser):
                 "desc": "",
                 "title_id": "",
                 "desc_id": "",
+                "edge_count": 0,
+                "rect_count": 0,
             }
             self.svg_stack.append(svg_info)
             self.svgs.append(svg_info)
@@ -168,24 +135,6 @@ class DetailParser(HTMLParser):
                 if not cur.get("_depth", 0):
                     cur["children"].append(tag)
                 cur["_depth"] = cur.get("_depth", 0) + 1
-
-        if not self.svg_stack and self._card_depth > 0:
-            if tag in ("ul", "ol"):
-                self._ul_stack.append({"line": line, "items": []})
-            elif tag == "li":
-                self._capture_prose = {
-                    "tag": "li",
-                    "line": line,
-                    "classes": cls_set,
-                    "text": "",
-                }
-            elif tag == "p" and not (cls_set & PROSE_EXEMPT_CLASSES):
-                self._capture_prose = {
-                    "tag": "p",
-                    "line": line,
-                    "classes": cls_set,
-                    "text": "",
-                }
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         self.handle_starttag(tag, attrs)
@@ -211,24 +160,6 @@ class DetailParser(HTMLParser):
             if cur.get("_depth", 0) > 0:
                 cur["_depth"] -= 1
 
-        if self._capture_prose and self._capture_prose["tag"] == tag:
-            item = self._capture_prose
-            self._capture_prose = None
-            item["text"] = re.sub(r"\s+", " ", item["text"]).strip()
-            item["weight"] = effective_text_len(item["text"])
-            self.prose_blocks.append(item)
-            if tag == "li" and self._ul_stack:
-                self._ul_stack[-1]["items"].append(item)
-        elif tag in ("ul", "ol") and self._ul_stack:
-            self.prose_uls.append(self._ul_stack.pop())
-
-        for i in range(len(self._tag_is_card_stack) - 1, -1, -1):
-            if self._tag_is_card_stack[i][0] == tag:
-                _, was_card = self._tag_is_card_stack.pop(i)
-                if was_card:
-                    self._card_depth = max(0, self._card_depth - 1)
-                break
-
     def handle_data(self, data: str) -> None:
         if self.in_style and self.style_blocks:
             line, prev = self.style_blocks[-1]
@@ -240,8 +171,6 @@ class DetailParser(HTMLParser):
         elif self._capture_svg_text:
             svg_info, field = self._capture_svg_text
             svg_info[field] += data
-        elif self._capture_prose is not None:
-            self._capture_prose["text"] += data
 
 
 def run_upstream_checks(path: Path, allow_curves: bool = False) -> tuple[list[str], list[str]]:
@@ -294,7 +223,6 @@ def run_upstream_checks(path: Path, allow_curves: bool = False) -> tuple[list[st
 def check_file(
     path: Path,
     offline: bool = False,
-    allow_prose: bool = False,
     allow_curves: bool = False,
     skip_upstream: bool = False,
 ) -> tuple[list[str], list[str], list[str]]:
@@ -313,8 +241,6 @@ def check_file(
         errors.append("missing or empty <title>")
     if not parser.h1_text.strip():
         errors.append("missing or empty <h1>")
-    if not parser.has_canvas:
-        errors.append("missing top-level .canvas or .frame layout container")
 
     for line, msg in parser.external_violations:
         errors.append(f"line {line}: {msg}")
@@ -341,12 +267,17 @@ def check_file(
     if "@media print" not in css_lower:
         errors.append("missing @media print rule for clean landscape PDF/print output")
 
-    for idx, svg in enumerate(parser.svgs, start=1):
-        if svg["aria_hidden"]:
-            continue
+    # Require at least one primary meaningful <svg role="img">
+    meaningful_svgs = [s for s in parser.svgs if not s["aria_hidden"]]
+    if not meaningful_svgs:
+        errors.append(
+            "missing primary <svg role=\"img\"> diagram canvas — render architecture/sequence topology in editorial SVG, not an HTML card grid"
+        )
+
+    for idx, svg in enumerate(meaningful_svgs, start=1):
         line = svg["line"]
         if svg["role"] != "img":
-            errors.append(f"svg #{idx} (line {line}): non-decorative <svg> must have role=\"img\" (or aria-hidden=\"true\" if decorative)")
+            errors.append(f"svg #{idx} (line {line}): non-decorative <svg> must have role=\"img\"")
         if not svg["viewbox"].strip():
             errors.append(f"svg #{idx} (line {line}): missing viewBox attribute")
         if not svg["children"] or svg["children"][0] != "title":
@@ -362,36 +293,42 @@ def check_file(
             errors.append(f"svg #{idx} (line {line}): aria-labelledby missing title id {svg['title_id']!r}")
         if svg["desc_id"] and svg["desc_id"] not in labelled:
             errors.append(f"svg #{idx} (line {line}): aria-labelledby missing desc id {svg['desc_id']!r}")
+        if not allow_curves and svg["rect_count"] >= 10 and svg["edge_count"] == 0:
+            warnings.append(
+                f"svg #{idx} (line {line}): diagram has {svg['rect_count']} rects but 0 arrow connectors — "
+                "ensure module relationships are drawn with orthogonal arrows"
+            )
 
-    if not allow_prose:
-        for ul in parser.prose_uls:
-            items = ul["items"]
-            if not items:
-                continue
-            avg_w = sum(i["weight"] for i in items) / len(items)
-            max_w = max(i["weight"] for i in items)
-            if len(items) >= 3 and avg_w > 16:
-                warnings.append(
-                    f"line {ul['line']}: prose bullet list ({len(items)} items, avg weight {avg_w:.0f}) — "
-                    "prefer KV chip grid, schema row, micro-pipeline, or mini SVG (pass --allow-prose for annotated mode)"
-                )
-            elif max_w > 24:
-                worst = max(items, key=lambda i: i["weight"])
-                snippet = worst["text"][:28] + ("…" if len(worst["text"]) > 28 else "")
-                warnings.append(
-                    f"line {worst['line']}: long bullet <li> (weight {worst['weight']:.0f}: {snippet!r}) — "
-                    "convert prose sentence into visual chips/pipeline or pass --allow-prose"
-                )
-        for blk in parser.prose_blocks:
-            if blk["tag"] != "p":
-                continue
-            limit = 26 if "module-role" in blk["classes"] else 28
-            if blk["weight"] > limit:
-                snippet = blk["text"][:28] + ("…" if len(blk["text"]) > 28 else "")
-                warnings.append(
-                    f"line {blk['line']}: dense paragraph <p> inside card (weight {blk['weight']:.0f}: {snippet!r}) — "
-                    "tighten to short tag/visual primitive or pass --allow-prose"
-                )
+    # Anti-box-soup / anti-tag-spam checks
+    if parser.box_soup_hits:
+        first_line, cls_name = parser.box_soup_hits[0]
+        warnings.append(
+            f"line {first_line}: detected nested HTML dashboard pattern ({cls_name!r}, {len(parser.box_soup_hits)} occurrence(s)) — "
+            "render the architecture topology in pure editorial SVG and move necessary notes into external keyed cards"
+        )
+    if parser.decorative_tag_count > 6:
+        warnings.append(
+            f"detected {parser.decorative_tag_count} decorative HTML tags/badges — remove corner tags and band badges to keep the panorama scannable"
+        )
+
+    # External keyed detail card 1-to-1 anchor sync
+    anchor_keys = [k for _, k in parser.svg_anchors]
+    card_keys = [k for _, k in parser.external_keys]
+    if anchor_keys or card_keys:
+        if len(set(anchor_keys)) != len(anchor_keys):
+            errors.append(f"duplicate data-callout-anchor keys inside <svg>: {anchor_keys}")
+        if len(set(card_keys)) != len(card_keys):
+            errors.append(f"duplicate data-callout-key values on external cards: {card_keys}")
+        missing_cards = sorted(set(anchor_keys) - set(card_keys))
+        missing_anchors = sorted(set(card_keys) - set(anchor_keys))
+        if missing_cards:
+            errors.append(f"SVG callout anchor(s) {missing_cards} have no matching external data-callout-key card")
+        if missing_anchors:
+            errors.append(f"external card(s) {missing_anchors} have no matching data-callout-anchor inside <svg>")
+        if len(card_keys) > 5:
+            warnings.append(
+                f"{len(card_keys)} external detail cards exceed recommended cap of 5 — split deep module specs into separate drill-down diagrams"
+            )
 
     if not skip_upstream:
         up_errs, up_notes = run_upstream_checks(path, allow_curves=allow_curves)
@@ -402,11 +339,10 @@ def check_file(
 
 
 def main(argv: list[str]) -> int:
-    ap = argparse.ArgumentParser(description="Validate diagram-design-detail HTML diagrams.")
+    ap = argparse.ArgumentParser(description="Validate diagram-design-detail HTML diagrams (v2.0).")
     ap.add_argument("files", nargs="+", type=Path, help="HTML file(s) to check")
     ap.add_argument("--offline", action="store_true", help="Forbid external Google Fonts links")
-    ap.add_argument("--allow-prose", action="store_true", help="Silence visual-first prose-density warnings (annotated mode)")
-    ap.add_argument("--strict-prose", action="store_true", help="Treat prose-density warnings as errors")
+    ap.add_argument("--strict", action="store_true", help="Treat clutter/connectivity warnings as errors")
     ap.add_argument("--allow-curves", action="store_true", help="Exempt smooth Bezier curves in Pattern 4 from upstream diagonal-line checks")
     ap.add_argument("--skip-upstream", action="store_true", help="Do not cascade sibling diagram-design self_check/verify_geometry scripts")
     args = ap.parse_args(argv)
@@ -416,12 +352,11 @@ def main(argv: list[str]) -> int:
         errs, warns, notes = check_file(
             path,
             offline=args.offline,
-            allow_prose=args.allow_prose,
             allow_curves=args.allow_curves,
             skip_upstream=args.skip_upstream,
         )
-        if args.strict_prose and warns:
-            errs.extend([f"[strict-prose] {w}" for w in warns])
+        if args.strict and warns:
+            errs.extend([f"[strict] {w}" for w in warns])
             warns = []
 
         if errs:
@@ -432,7 +367,7 @@ def main(argv: list[str]) -> int:
             for w in warns:
                 print(f"  - WARN: {w}")
         elif warns:
-            print(f"OK (with {len(warns)} prose warning(s)) {path}:")
+            print(f"OK (with {len(warns)} warning(s)) {path}:")
             for w in warns:
                 print(f"  - WARN: {w}")
         else:

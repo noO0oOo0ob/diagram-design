@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Commerce Platform · Architecture Panorama</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:       #f5f5f5;
+      --color-paper-2:     #ececec;
+      --color-surface:     #ffffff;
+      --color-ink:         #2d3142;
+      --color-muted:       #4f5d75;
+      --color-soft:        #5a6580;
+      --color-rule:        rgba(45, 49, 66, 0.12);
+      --color-accent:      #bf4520;
+      --color-accent-tint: rgba(191, 69, 32, 0.08);
+      --color-link:        #2e5aa8;
+      --font-serif:        'Instrument Serif', 'Noto Serif', 'Songti SC', 'Noto Serif SC', Georgia, serif;
+      --font-sans:         'Geist', 'PingFang SC', 'Noto Sans SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+      --font-mono:         'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      padding: 2.25rem 2rem 2.75rem;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .header {
+      margin-bottom: 1.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.75rem, 2.6vw + 0.75rem, 2.35rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+    }
+    .subtitle {
+      font-size: 0.9375rem;
+      line-height: 1.5;
+      color: var(--color-muted);
+      margin-top: 0.35rem;
+      max-width: 72ch;
+    }
+
+    /* Main pure-SVG editorial container */
+    .diagram-container {
+      background: var(--color-paper);
+      border-radius: 8px;
+      border: 1px solid var(--color-rule);
+      padding: 0.75rem;
+      overflow-x: auto;
+    }
+    .diagram-container svg {
+      width: 100%;
+      min-width: 1120px;
+      display: block;
+    }
+
+    /* External keyed detail cards (strictly outside the SVG) */
+    .keyed-cards {
+      display: grid;
+      grid-template-columns: 1.08fr 1fr 0.96fr;
+      gap: 1rem;
+      margin-top: 1.25rem;
+    }
+    @media (max-width: 900px) {
+      .keyed-cards { grid-template-columns: 1fr; }
+    }
+    .detail-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-rule);
+      border-radius: 6px;
+      padding: 1.1rem 1.2rem;
+    }
+    .detail-card-head {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 0.7rem;
+      padding-bottom: 0.65rem;
+      border-bottom: 1px solid rgba(45, 49, 66, 0.08);
+    }
+    .key-badge {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+    .key-badge.accent { background: var(--color-accent); }
+    .key-badge.link   { background: var(--color-link); }
+    .key-badge.ink    { background: var(--color-ink); }
+    .key-badge.muted  { background: var(--color-muted); }
+
+    .detail-card h3 {
+      font-size: 0.875rem;
+      font-weight: 600;
+      letter-spacing: -0.005em;
+      color: var(--color-ink);
+    }
+    .detail-card p,
+    .detail-card ul {
+      color: var(--color-muted);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      list-style: none;
+    }
+    .detail-card li {
+      margin-bottom: 0.25rem;
+      padding-left: 0.85rem;
+      position: relative;
+    }
+    .detail-card li::before {
+      content: '—';
+      position: absolute;
+      left: 0;
+      color: rgba(45, 49, 66, 0.28);
+      font-size: 0.75rem;
+    }
+
+    @media print {
+      @page { size: landscape; margin: 8mm; }
+      body { background: #ffffff; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .container { max-width: none; }
+      .diagram-container svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <h1>Commerce Platform Architecture</h1>
+      <p class="subtitle">Clients enter through one unified API Gateway; synchronous domain calls isolate state per service while Order events fan out asynchronously to downstream workers.</p>
+    </header>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1360 584" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="commerce-arch-title commerce-arch-desc">
+        <title id="commerce-arch-title">Commerce Platform Architecture</title>
+        <desc id="commerce-arch-desc">Panoramic architecture showing clients routing through API Gateway and Auth to Catalog, Order, and Payment domain services, connected to dedicated data stores and an async Event Bus feeding Inventory, Notification, and Analytics workers.</desc>
+
+        <defs>
+          <pattern id="arch-dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+          </pattern>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
+          </marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#bf4520"/>
+          </marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/>
+          </marker>
+        </defs>
+
+        <!-- Background paper + light dot grid -->
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <rect width="100%" height="100%" fill="url(#arch-dots)" opacity="0.55"/>
+
+        <!-- =================================================================
+             ZONES (drawn first; 4px grid; >=16px below eyebrow to first node)
+             ================================================================= -->
+        <!-- Zone 1: Clients -->
+        <rect x="24" y="20" width="184" height="464" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="82" y="24" width="68" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="116" y="33" fill="#5a6580" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">CLIENTS</text>
+
+        <!-- Zone 2: Edge -->
+        <rect x="264" y="20" width="208" height="464" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="344" y="24" width="48" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="368" y="33" fill="#5a6580" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">EDGE</text>
+
+        <!-- Zone 3: Core Domain -->
+        <rect x="528" y="20" width="216" height="464" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="586" y="24" width="100" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="636" y="33" fill="#5a6580" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">CORE DOMAIN</text>
+
+        <!-- Zone 4: Data & Streaming -->
+        <rect x="804" y="20" width="216" height="464" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="848" y="24" width="128" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="912" y="33" fill="#5a6580" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">DATA &amp; STREAMING</text>
+
+        <!-- Zone 5: Async Consumers -->
+        <rect x="1088" y="188" width="244" height="296" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="1148" y="192" width="124" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="1210" y="201" fill="#5a6580" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">ASYNC CONSUMERS</text>
+
+        <!-- =================================================================
+             ORTHOGONAL CONNECTORS (drawn before nodes; r=8; zero overlaps)
+             ================================================================= -->
+        <!-- Clients -> API Gateway (ports at y=228, 248, 268; vertical alley at x=248) -->
+        <path d="M 188,104 H 240 Q 248,104 248,112 V 220 Q 248,228 256,228 H 288" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <line x1="188" y1="248" x2="288" y2="248" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <path d="M 188,424 H 240 Q 248,424 248,416 V 276 Q 248,268 256,268 H 288" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+        <!-- API Gateway -> Auth Service -->
+        <line x1="368" y1="284" x2="368" y2="396" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- API Gateway -> Core Services (ports at y=228, 248, 268; vertical alley at x=480) -->
+        <path d="M 448,228 H 472 Q 480,228 480,220 V 112 Q 480,104 488,104 H 552" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="448" y1="248" x2="552" y2="248" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <path d="M 448,268 H 472 Q 480,268 480,276 V 416 Q 480,424 488,424 H 552" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- Order Service -> Payment Service -->
+        <line x1="636" y1="276" x2="636" y2="396" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- Catalog Service -> Search Index & Redis Cache (ports at y=96, 116) -->
+        <path d="M 720,96 H 764 Q 772,96 772,88 Q 772,80 780,80 H 828" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 720,116 H 764 Q 772,116 772,124 V 152 Q 772,160 780,160 H 828" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- Order Service -> Primary SQL & Event Bus (ports at y=236, 260) -->
+        <line x1="720" y1="236" x2="828" y2="236" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <path d="M 720,260 H 764 Q 772,260 772,268 V 328 Q 772,336 780,336 H 828" fill="none" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+
+        <!-- Payment Service -> Payment Ledger -->
+        <line x1="720" y1="424" x2="828" y2="424" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- Event Bus -> Async Consumers (ports at y=320, 336, 352; alley x=1040) -->
+        <path d="M 996,320 H 1032 Q 1040,320 1040,312 V 256 Q 1040,248 1048,248 H 1112" fill="none" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+        <line x1="996" y1="336" x2="1112" y2="336" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+        <path d="M 996,352 H 1032 Q 1040,352 1040,360 V 416 Q 1040,424 1048,424 H 1112" fill="none" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+
+        <!-- =================================================================
+             ARROW LABELS (opaque paper masks; 8px gap from strokes)
+             ================================================================= -->
+        <rect x="196" y="228" width="44" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="218" y="237" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">HTTPS</text>
+
+        <rect x="378" y="334" width="32" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="394" y="343" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">JWT</text>
+
+        <rect x="496" y="228" width="40" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="516" y="237" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">gRPC</text>
+
+        <rect x="646" y="330" width="52" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="672" y="339" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">CHARGE</text>
+
+        <rect x="756" y="216" width="32" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="772" y="225" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SQL</text>
+
+        <rect x="728" y="292" width="36" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="746" y="301" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">PUB</text>
+
+        <rect x="756" y="404" width="32" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="772" y="413" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SQL</text>
+
+        <rect x="1056" y="316" width="36" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="1074" y="325" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SUB</text>
+
+        <!-- =================================================================
+             MODULE NODES (bare crisp names — zero corner tags, zero subtitles)
+             ================================================================= -->
+        <!-- Tier 1: Clients (External) -->
+        <rect x="44" y="76" width="144" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="44" y="76" width="144" height="56" rx="6" fill="rgba(79,93,117,0.09)" stroke="#5a6580" stroke-width="1"/>
+        <text x="116" y="108" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Web App</text>
+
+        <rect x="44" y="220" width="144" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="44" y="220" width="144" height="56" rx="6" fill="rgba(79,93,117,0.09)" stroke="#5a6580" stroke-width="1"/>
+        <text x="116" y="252" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Mobile App</text>
+
+        <rect x="44" y="396" width="144" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="44" y="396" width="144" height="56" rx="6" fill="rgba(79,93,117,0.09)" stroke="#5a6580" stroke-width="1"/>
+        <text x="116" y="428" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Partner API</text>
+
+        <!-- Tier 2: Edge -->
+        <rect x="288" y="212" width="160" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="288" y="212" width="160" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+        <text x="368" y="252" fill="#2d3142" font-size="12.5" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">API Gateway</text>
+
+        <rect x="288" y="396" width="160" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="288" y="396" width="160" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="368" y="428" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Auth Service</text>
+
+        <!-- Tier 3: Core Domain -->
+        <rect x="552" y="76" width="168" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="552" y="76" width="168" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="636" y="108" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Catalog Service</text>
+
+        <rect x="552" y="220" width="168" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="552" y="220" width="168" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+        <text x="636" y="252" fill="#2d3142" font-size="12.5" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Order Service</text>
+
+        <rect x="552" y="396" width="168" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="552" y="396" width="168" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="636" y="428" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Payment Service</text>
+
+        <!-- Tier 4: Data & Streaming -->
+        <rect x="828" y="52" width="168" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="828" y="52" width="168" height="56" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <text x="912" y="84" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Search Index</text>
+
+        <rect x="828" y="132" width="168" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="828" y="132" width="168" height="56" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <text x="912" y="164" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Redis Cache</text>
+
+        <rect x="828" y="220" width="168" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="828" y="220" width="168" height="56" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <text x="912" y="252" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Primary SQL</text>
+
+        <rect x="828" y="308" width="168" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="828" y="308" width="168" height="56" rx="6" fill="rgba(46,90,168,0.07)" stroke="#2e5aa8" stroke-width="1"/>
+        <text x="912" y="340" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Event Bus</text>
+
+        <rect x="828" y="396" width="168" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="828" y="396" width="168" height="56" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <text x="912" y="428" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Payment Ledger</text>
+
+        <!-- Tier 5: Async Consumers -->
+        <rect x="1112" y="220" width="196" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="1112" y="220" width="196" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="1210" y="252" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Inventory Worker</text>
+
+        <rect x="1112" y="308" width="196" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="1112" y="308" width="196" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="1210" y="340" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Notification Worker</text>
+
+        <rect x="1112" y="396" width="196" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="1112" y="396" width="196" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="1210" y="428" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Analytics Sink</text>
+
+        <!-- =================================================================
+             KEYED CALLOUT ANCHORS (linked 1-to-1 to external detail cards)
+             ================================================================= -->
+        <g data-callout-anchor="1">
+          <circle cx="444" cy="216" r="11" fill="#f5f5f5"/>
+          <circle cx="444" cy="216" r="9" fill="#bf4520"/>
+          <text x="444" y="219.5" fill="#ffffff" font-size="9.5" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">1</text>
+        </g>
+
+        <g data-callout-anchor="2">
+          <circle cx="716" cy="224" r="11" fill="#f5f5f5"/>
+          <circle cx="716" cy="224" r="9" fill="#2d3142"/>
+          <text x="716" y="227.5" fill="#ffffff" font-size="9.5" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">2</text>
+        </g>
+
+        <g data-callout-anchor="3">
+          <circle cx="992" cy="312" r="11" fill="#f5f5f5"/>
+          <circle cx="992" cy="312" r="9" fill="#2e5aa8"/>
+          <text x="992" y="315.5" fill="#ffffff" font-size="9.5" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">3</text>
+        </g>
+
+        <!-- =================================================================
+             BOTTOM HORIZONTAL LEGEND STRIP
+             ================================================================= -->
+        <line x1="24" y1="516" x2="1332" y2="516" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+        <text x="24" y="534" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.16em">LEGEND</text>
+
+        <rect x="24" y="548" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <text x="44" y="556" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Focal service</text>
+
+        <rect x="156" y="548" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="176" y="556" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Core / worker</text>
+
+        <rect x="296" y="548" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <text x="316" y="556" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Data store</text>
+
+        <rect x="420" y="548" width="14" height="10" rx="2" fill="rgba(46,90,168,0.07)" stroke="#2e5aa8" stroke-width="1"/>
+        <text x="440" y="556" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Event bus</text>
+
+        <rect x="544" y="548" width="14" height="10" rx="2" fill="rgba(79,93,117,0.09)" stroke="#5a6580" stroke-width="1"/>
+        <text x="564" y="556" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">External client</text>
+
+        <line x1="696" y1="553" x2="724" y2="553" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <text x="732" y="556" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Primary path</text>
+
+        <line x1="848" y1="553" x2="876" y2="553" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="884" y="556" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Sync RPC / SQL</text>
+
+        <line x1="1016" y1="553" x2="1044" y2="553" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+        <text x="1052" y="556" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Async event</text>
+      </svg>
+    </div>
+
+    <!-- External Keyed Detail Cards (strictly outside the SVG canvas) -->
+    <section class="keyed-cards" aria-label="Architecture notes">
+      <article class="detail-card" data-callout-key="1">
+        <div class="detail-card-head">
+          <span class="key-badge accent">1</span>
+          <h3>API Gateway · Unified Ingress</h3>
+        </div>
+        <ul>
+          <li>Single TLS termination, rate-limiting, and JWT verification boundary</li>
+          <li>Translates external HTTPS/REST traffic into typed internal gRPC calls</li>
+        </ul>
+      </article>
+
+      <article class="detail-card" data-callout-key="2">
+        <div class="detail-card-head">
+          <span class="key-badge ink">2</span>
+          <h3>Order Service · Transactional Core</h3>
+        </div>
+        <ul>
+          <li>Owns Primary SQL writes and invokes Payment synchronously on checkout</li>
+          <li>Emits domain events via transactional outbox without blocking on workers</li>
+        </ul>
+      </article>
+
+      <article class="detail-card" data-callout-key="3">
+        <div class="detail-card-head">
+          <span class="key-badge link">3</span>
+          <h3>Event Bus · Decoupled Fan-Out</h3>
+        </div>
+        <ul>
+          <li>Independent consumer groups isolate Inventory, Notification, and Analytics</li>
+          <li>Detailed checkout interactions live in the companion sequence diagram</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+</body>
+</html>
