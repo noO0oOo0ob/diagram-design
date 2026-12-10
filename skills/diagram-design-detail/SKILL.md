@@ -1,63 +1,58 @@
 ---
 name: diagram-design-detail
-description: Create large editorial architecture panoramas, extended multi-service sequence diagrams, and complex flowcharts by preserving diagram-design's pure SVG aesthetic while relaxing its 9-node / 5-lifeline complexity caps. Places necessary detail notes outside the diagram in keyed reference cards linked by badges, icons, or colors, and routes detailed flows to sequence diagrams first.
+description: Create large layered architecture panoramas (capability/domain blueprints with bare leaf tiles and external footnotes), service topology diagrams, extended multi-service sequence diagrams, and complex flowcharts by preserving diagram-design's editorial aesthetic while relaxing its 9-node / 5-lifeline complexity caps. Places necessary detail notes outside the diagram in keyed reference cards or footnotes, and routes detailed flows to sequence diagrams first.
 license: MIT
 metadata:
-  version: "2.0"
+  version: "2.1"
 ---
 
 # Diagram Design Detail
 
-Create high-scale, publication-grade engineering diagrams as self-contained `.html` files by **keeping 100% of `diagram-design`'s pure editorial `<svg>` aesthetic** while lifting its strict small-diagram budgets for real-world complex systems.
+Create high-scale, publication-grade engineering diagrams as self-contained `.html` files by **preserving `diagram-design`'s calm editorial aesthetic** while lifting its small-diagram element ceilings across **four distinct architectural archetypes**.
 
-Use `diagram-design` for concise 5–9 node overview figures. Use `diagram-design-detail` when a real system genuinely needs **10–28 modules across layers**, **6–10 sequence lifelines**, or **a coordinated multi-diagram pack** (clean topology map + separate sequence/detail views).
+Use `diagram-design` for concise 5–9 node overview figures. Use `diagram-design-detail` when a real system genuinely needs a **layered system panorama / capability blueprint**, a **10–28 service topology map**, **6–10 sequence lifelines**, or a **coordinated multi-diagram pack**.
 
 ---
 
-## 0. Aesthetic Heritage: Pure `diagram-design` Editorial SVG
+## 0. Aesthetic Heritage: `diagram-design` Editorial DNA
 
-This skill is strictly additive alongside sibling `../diagram-design/` and **inherits its exact visual grammar — never invent a nested HTML box-wall dashboard**:
+This skill is strictly additive alongside sibling `../diagram-design/`:
 
 1. **Always load upstream references first:** Reuse `../diagram-design/references/style-guide.md`, `primitives-core.md`, `primitive-icons.md`, and the matching type reference (`type-architecture.md`, `type-sequence.md`, `type-flowchart.md`, or `type-swimlane.md`).
-2. **Pure editorial `<svg>` canvas:** Clean `#f5f5f5` paper (optional light 22×22 dot pattern), 4px coordinate grid, 1px hairline borders, zero drop shadows, `rx="6"` module boxes, `rx="8"` calm zones (`rgba(45,49,66,0.02)`), rounded `r=8` orthogonal elbow arrows drawn behind boxes with masked labels (6–10px gap), and a bottom horizontal legend strip.
-3. **1–2 focal coral accents (`#bf4520`) by default:** Everything else stays calm `ink` / `muted` / `soft`, plus `link` blue (`#2e5aa8`) for external/RPC/event boundaries. Multi-hue palettes (`references/palette-semantic.md`) remain strictly opt-in for 2D capability matrices.
-4. **Never modify `../diagram-design/`.** All validation cascades upstream `../diagram-design/scripts/self_check.py` and `verify_geometry.py` automatically via `scripts/check_detail.py`.
+2. **Calm editorial finish everywhere:** `#f5f5f5` warm paper, `#ffffff` crisp surfaces, `1px` hairline borders, zero drop shadows, Instrument Serif title, Geist sans labels, Geist Mono ONLY for technical identifiers/arrow labels/superscript keys, and restrained color encoding (monochrome + 1 focal accent by default, or max 3 low-saturation semantic status tints on capability panoramas).
+3. **Never clutter nodes:** Never stuff boxes with corner type tags (`SVC`, `API`, `SCHEMA`, `HOOKS`, `NO CHANGE`), subtitles, SQL columns, endpoint URLs, or multi-sentence prose paragraphs.
+4. **Never modify `../diagram-design/`.** Validation cascades upstream `../diagram-design/scripts/self_check.py` and `verify_geometry.py` via `scripts/check_detail.py`.
 
 ---
 
-## 1. Mandatory Diagram Routing Gate (Structure vs. Flows vs. Internals)
+## 1. Mandatory 4-Way Diagram Routing Gate
 
-Never cram topology, multi-step request flows, and code-level implementation details into one unreadable mega-diagram. Route each concern to its native visual grammar:
+Choosing the wrong diagram archetype is the #1 cause of unreadable complex diagrams. Match the request to its true visual grammar **before** authoring:
 
-| What needs to be shown | Required Diagram Type | Rule |
+| What the reader needs to understand | Required Archetype | Visual Grammar & Starter Template |
 |---|---|---|
-| **System topology, layers, boundaries, and inter-module relationships** | **Extended Architecture SVG** (`assets/template-architecture-panorama.html`) | Show **who connects to whom** via real orthogonal arrows. Keep nodes crisp and minimal. Put necessary highlights in **external keyed cards** outside the `<svg>`. |
-| **Detailed multi-service request, callback, retry, timeout, or event flows** | **1st choice: Extended Sequence Diagram** (`assets/template-sequence-detail.html`)<br>**2nd choice: Extended Flowchart / Swimlane** (when branching logic dominates within 1–2 actors) | **Never** encode multi-step procedural walkthroughs (`1A → 1B → 2A`) inside an architecture diagram. |
-| **Deep internals of one complex module** (state machine, schema tables, internal pipeline) | **Separate Focused Drill-Down Diagram** | Split into its own `.html` file (`03-module-<name>.html`) rather than stuffing fields, URLs, or state machines inside the main architecture overview. |
-| **Comparing 2–4 solutions across 2 continuous dimensions** | **Optional Parametric Capability Matrix** (`scripts/render_capability_band.py`) | Strictly opt-in when overlapping coverage curves are the central point. |
+| **1. Whole-system landscape, layered platform architecture, or domain capability blueprint** *(e.g. QA/observability panorama, platform capability stack, multi-tier architecture blueprint)* | **Layered Panorama** (`data-diagram-kind="layered-panorama"`) | Top-to-bottom horizontal layers (`3–5` bands) + optional cross-cutting right-side pillar + clean domain groups → **bare leaf capability tiles (name only, 0 subtitles, 0 corner tags)** + `0–4` subtle macro inter-layer arrows + optional 2–3 muted status fills + bottom legend & superscript footnotes (`¹ ² ³`).<br>Template: [`assets/template-layered-panorama.html`](assets/template-layered-panorama.html) |
+| **2. Runtime service call graph, module dependencies, or protocol/trust boundaries** *(who calls whom, sync vs. async edges)* | **Service Topology** (`data-diagram-kind="service-topology"`) | Pure editorial `<svg>` (`10–28` bare module boxes across `2–6` zones + `r=8` orthogonal arrows behind boxes with masked labels) + **external keyed detail cards (`① ② ③`)** strictly outside the `<svg>`.<br>Template: [`assets/template-service-topology.html`](assets/template-service-topology.html) |
+| **3. Detailed multi-service request, callback, retry, timeout, or event flows** | **1st choice: Extended Sequence** (`data-diagram-kind="sequence"`)<br>**2nd choice: Flowchart / Swimlane** *(decision-branch heavy)* | Pure editorial `<svg>` (`6–10` lifelines, `≤28` messages, activation bars, sync/return/async arrows, `ALT`/`OPT`/`LOOP` frames). **Never** draw multi-step procedural walkthroughs (`1A → 1B → 2A`) inside an architecture diagram.<br>Template: [`assets/template-sequence-detail.html`](assets/template-sequence-detail.html) |
+| **4. Comparing 2–4 solutions across 2 continuous dimensions** *(abstraction tier × capability stage)* | **Parametric 2D Capability Matrix** *(strictly opt-in)* | Parametric smooth Bezier ribbon `<svg>` via `scripts/render_capability_band.py` with explicit qualitative disclaimer. |
 
-**Multi-Diagram Pack Rule:** When a request covers BOTH overall architecture AND detailed flows or module internals, output a coordinated set of clean single-purpose `.html` files (e.g., `01-architecture.html`, `02-sequence-<flow>.html`, `03-module-<name>.html`) instead of one cluttered page.
+**Multi-Diagram Pack Rule:** When a request asks for BOTH macroscopic architecture AND detailed request flows or single-module internals, output a coordinated set of focused `.html` files (e.g., `01-layered-panorama.html` or `01-service-topology.html`, plus `02-sequence-<flow>.html`, plus optional `03-module-<name>.html`) instead of cramming everything onto one canvas.
 
 ---
 
-## 2. Large Architecture Rules (Zero Clutter Inside the Canvas)
+## 2. Keeping Diagrams Clean: Bare Nodes + External Keyed Notes
 
 Load [`references/budgets-extended.md`](references/budgets-extended.md) and [`references/external-callouts.md`](references/external-callouts.md) before authoring.
 
-### Inside the Main Architecture `<svg>`
-1. **Relationships first:** Every module must connect cleanly via orthogonal `r=8` arrows (sync solid, async/event dashed, external/RPC `link` blue, primary path `accent`). Never build a grid of unlinked isolated cards.
-2. **Module boxes stay bare and scannable:**
-   - **Default:** Put **only the crisp Module Name** inside each box (Geist 600, centered; wrap to 2 short lines only for long names).
-   - **No corner type-tag clutter** (`EXT`, `SVC`, `GATEWAY`, `SCHEMA`, `HOOKS`, `NO CHANGE`...) and **no subtitles** inside large panoramic architecture boxes — distinguish roles via **zone grouping, fill/stroke treatment, optional clean icon (`../diagram-design/references/primitive-icons.md`), and the bottom legend**.
-   - **No implementation details inside boxes:** Never put database columns, endpoint paths, parameter mappings, refactor checklists, or multi-step bullets inside the architecture `<svg>`.
-3. **Max 2 nesting levels:** Only `Zone → Module Box`. Leave generous breathing room (≥35–40% open canvas).
-4. **No decorative header/band noise:** One Instrument Serif `<h1>` title (+ optional single concise thesis line). No stacked eyebrow/badge/uppercase-tag bars around the diagram.
-
-### Outside the `<svg>`: External Keyed Detail Cards
-When a panoramic architecture genuinely needs concise explanatory details (invariants, key design choices, migration boundaries, protocol notes):
-- **Place them strictly OUTSIDE the `<svg>`** — in a clean **bottom card strip** (varied-width grid like `1.1fr 1fr 0.95fr`) or a **right-side margin rail** (wide desktop layout).
-- **Link cards to exact diagram positions via matching visual keys:** Place a clean circled number badge (`①` `②` `③` with `data-callout-anchor="1"`), matching color dot (`accent` / `link` / `ink`), or matching icon directly on the 2–5 key nodes/zones inside the `<svg>`, and pair each with a matching white hairline card (`data-callout-key="1"`) outside the `<svg>`.
-- See [`references/external-callouts.md`](references/external-callouts.md) for exact SVG anchor and HTML card markup.
+- **In Layered Panoramas (Archetype 1):**
+  - Hierarchy and spatial alignment carry the meaning — do **not** draw point-to-point spaghetti arrows between leaf tiles. Use only `0–4` quiet vertical arrows between macro sub-layers when directional flow matters.
+  - Every `.leaf-tile` holds **only its crisp capability/module name** (2–6 CJK chars or 1–3 short English words) + optional tiny superscript (`<sup data-callout-anchor="1">1</sup>`).
+  - Optionally encode maturity/support/ownership using **at most 3 low-saturation editorial fills** mapped in the bottom legend.
+  - Put all clarifying notes strictly outside the layers in the **bottom footnote bar** (`data-callout-key="1"`) or **external keyed cards**.
+- **In Service Topologies (Archetype 2):**
+  - Render the entire topology in **pure `<svg>`** following `../diagram-design/references/type-architecture.md` and all 6 orthogonal connector rules.
+  - Keep module boxes bare (module name only — no corner tags, no subtitles, no nested sub-cards).
+  - Place necessary highlights strictly **outside the `<svg>`** in 2–5 **external keyed detail cards** (bottom strip or right rail) linked 1-to-1 via matching colored numbered badges (`① ② ③`) or icons.
 
 ---
 
@@ -65,14 +60,12 @@ When a panoramic architecture genuinely needs concise explanatory details (invar
 
 Full table in [`references/budgets-extended.md`](references/budgets-extended.md):
 
-| Diagram Type | `diagram-design` Default | `diagram-design-detail` Extended Cap | If Exceeded |
-|---|---|---|---|
-| **Architecture Panorama** | ≤9 nodes / ≤12 arrows / ≤3 zones | **10–28 nodes / ≤40 arrows / ≤6 zones** | Split domain views or extract drill-down module diagrams |
-| **External Keyed Cards** | ≤3 generic summary cards | **2–5 keyed cards outside `<svg>`** (strictly paired to `①..⑤` anchors) | Move deeper specs into docs or separate module diagram |
-| **Sequence Diagram** | ≤5 lifelines / ≤12 messages / ≤1 fragment | **6–10 lifelines / ≤28 messages / ≤3 fragments** | Split by scenario (happy path vs. failure/async path) |
-| **Flowchart / Swimlane** | ≤9 nodes / ≤5 lanes | **10–28 nodes / ≤6 lanes** | Split into top-level flow + sub-process diagram |
-
-All 6 mandatory orthogonal connector rules from `../diagram-design/references/primitives-core.md` still apply without exception (except `--allow-curves` for Pattern 4 Bezier ribbons).
+| Archetype | `diagram-design` Default | `diagram-design-detail` Extended Cap |
+|---|---|---|
+| **Layered Panorama** | *(not covered — capped at 9 nodes)* | **3–5 macro layers / 15–70 bare leaf tiles / 0–4 macro arrows / ≤3 status fills / 0–6 footnotes** |
+| **Service Topology** | ≤9 nodes / ≤12 arrows / ≤3 zones | **10–28 nodes / ≤40 orthogonal arrows / ≤6 zones / 0–5 external keyed cards** |
+| **Extended Sequence** | ≤5 lifelines / ≤12 messages / ≤1 fragment | **6–10 lifelines / ≤28 messages / ≤3 fragments** |
+| **Flowchart / Swimlane** | ≤9 nodes / ≤5 lanes | **10–28 nodes / ≤6 lanes** |
 
 ---
 
@@ -80,19 +73,20 @@ All 6 mandatory orthogonal connector rules from `../diagram-design/references/pr
 
 Resolve the installed `diagram-design-detail` directory as `<skill-dir>` (e.g., `skills/diagram-design-detail`):
 
-1. **Apply the Routing Gate:** Separate topology (Architecture SVG + optional external keyed cards) from detailed flows (Sequence first, Flowchart second) and single-module deep-dives.
-2. **Load references:** Read `../diagram-design/references/style-guide.md`, `primitives-core.md`, the matching upstream type reference (`type-architecture.md` / `type-sequence.md`), plus [`references/budgets-extended.md`](references/budgets-extended.md) and [`references/external-callouts.md`](references/external-callouts.md).
-3. **Start from the clean v2.0 templates:**
-   - Panoramic architecture + external keyed cards → [`assets/template-architecture-panorama.html`](assets/template-architecture-panorama.html)
-   - Extended multi-service sequence flow → [`assets/template-sequence-detail.html`](assets/template-sequence-detail.html)
-   - Optional 2D capability matrix → `python3 <skill-dir>/scripts/render_capability_band.py <spec.json>`
-4. **Run unified verification (Detail Rules + Anchor Sync + Upstream Geometry):**
+1. **Apply the 4-Way Routing Gate:** Choose **Layered Panorama** for system landscapes & capability blueprints; **Service Topology** for call graphs & boundaries; **Extended Sequence** (1st) or **Flowchart** (2nd) for detailed flows.
+2. **Load references:** Read `../diagram-design/references/style-guide.md`, `primitives-core.md`, matching upstream type reference, plus [`references/budgets-extended.md`](references/budgets-extended.md) and [`references/external-callouts.md`](references/external-callouts.md).
+3. **Start from the matching template:**
+   - Layered Panorama / Capability Blueprint → [`assets/template-layered-panorama.html`](assets/template-layered-panorama.html)
+   - Service / Module Topology + External Keyed Cards → [`assets/template-service-topology.html`](assets/template-service-topology.html)
+   - Extended Multi-Service Sequence → [`assets/template-sequence-detail.html`](assets/template-sequence-detail.html)
+   - Optional 2D Capability Matrix → `python3 <skill-dir>/scripts/render_capability_band.py <spec.json>`
+4. **Run unified verification:**
    ```bash
    python3 <skill-dir>/scripts/check_detail.py <path/to/diagram.html>
    ```
-   This automatically cascades upstream `self_check.py` and `verify_geometry.py` (catching diagonal lines, overlaps, label collisions, and accessibility issues) and validates external callout anchors and anti-box-soup hygiene.
+   Automatically enforces archetype-appropriate rules, bare-leaf hygiene, 1-to-1 anchor↔card/footnote sync, and upstream `self_check.py` + `verify_geometry.py` checks.
 5. **Render `@2x` PNG & Visual QC (zero-Playwright Chrome/Chromium headless):**
    ```bash
    python3 <skill-dir>/scripts/render_png.py <path/to/diagram.html> <path/to/preview.png>
    ```
-   Visually inspect the PNG before delivering to verify clean breathing room, readable labels, zero clutter, and accurate visual links between SVG anchors and external cards.
+   Inspect the rendered PNG before delivering to verify clean visual rhythm, zero text clipping, zero clutter, and accurate cross-reference keys.

@@ -1,42 +1,42 @@
 # Extended Complexity Budgets & Multi-Diagram Decomposition
 
-`diagram-design-detail` preserves `diagram-design`'s visual system (`4px` grid, orthogonal `r=8` connectors, hairline borders, zero shadows, calm paper aesthetic) and relaxes **only** the small-diagram element ceilings so real production systems can be depicted cleanly without artificial fragmentation — while still preventing unreadable wall-of-boxes dumps.
+`diagram-design-detail` preserves `diagram-design`'s calm editorial visual system (`#f5f5f5` warm paper, `1px` hairline borders, zero drop shadows, 4px grid on SVG topologies) and relaxes element caps per archetype while enforcing strict per-node minimalism.
 
 ---
 
-## 1. Per-Type Extended Budgets
+## 1. Per-Archetype Extended Budgets
 
-| Diagram Type | Nodes / Lifelines | Connections / Messages | Grouping / Fragments | Accent (`#bf4520`) | External Keyed Cards |
+| Archetype | `data-diagram-kind` | Elements / Capacity | Connections | Grouping / Pillars | External Notes |
 |---|---|---|---|---|---|
-| **Architecture Panorama** | **10–28 modules** | **≤40 orthogonal edges** | **≤6 calm zones** (max 2 levels: Zone → Box) | **1–2 focal nodes** (+ 1 primary path) | **0–5 cards** outside `<svg>`, anchored via `①..⑤` / icon / color |
-| **Sequence Diagram (Detailed Flow)** | **6–10 lifelines** | **≤28 messages** | **≤3 combined fragments** (`ALT`/`OPT`/`LOOP`, max nesting 1) | **1–2 headline messages** | **0–3 cards** outside `<svg>` for SLA/retry notes |
-| **Flowchart / Swimlane (Branch Flow)** | **10–28 steps** | **≤36 transitions** | **≤6 swimlanes** | **1–2 focal paths/steps** | **0–3 cards** outside `<svg>` |
-| **Single-Module Drill-Down** | **6–16 internal parts** | **≤22 edges** | **≤3 zones** | **1–2 focal states/stores** | **0–3 cards** outside `<svg>` |
-| **2D Capability Matrix *(opt-in)*** | **≤8 columns × ≤4 tiers** | **≤4 ribbons / lines** | **≤3 column groups** | Per-series semantic hue (Mode B) | **0–3 cards** outside `<svg>` |
+| **Layered Panorama (Capability / System Blueprint)** | `layered-panorama` | **3–5 macro layers**, **15–70 bare leaf tiles** (≤3 words / ≤6 CJK chars per tile) | **0–4 macro inter-layer arrows** (no point-to-point spaghetti) | Domain groups + optional 1 cross-cutting side pillar; ≤3 semantic status fills | **Bottom legend + 0–6 superscript footnotes (`¹..⁶`)** or 2–4 external keyed cards |
+| **Service / Module Topology** | `service-topology` | **10–28 bare module boxes** (pure `<svg>`) | **≤40 orthogonal `r=8` edges** | **≤6 calm zones** (max 2 levels: Zone → Box), 1–2 coral focal nodes | **0–5 external keyed cards** outside `<svg>` linked via `①..⑤` |
+| **Extended Sequence (Detailed Flow)** | `sequence` | **6–10 lifelines** (pure `<svg>`) | **≤28 messages** (sync / return / async) | **≤3 combined fragments** (`ALT`/`OPT`/`LOOP`, max nesting 1) | **0–3 external cards** for SLA/retry notes |
+| **Flowchart / Swimlane (Branch Flow)** | `flowchart` | **10–28 steps** (pure `<svg>`) | **≤36 transitions** | **≤6 swimlanes** | **0–3 external cards** |
+| **2D Capability Matrix *(opt-in)*** | `capability-matrix` | **≤8 columns × ≤4 tiers** | **≤4 ribbons / lines** | **≤3 column groups** | **0–3 external cards** + qualitative caption |
 
 ---
 
-## 2. Cleanliness Rules for Large Architecture Panoramas
+## 2. Archetype Selection Rules (Never Confuse Panorama vs. Topology vs. Flow)
 
-Lifting the node cap from 9 to 28 **requires stricter per-node minimalism**, not looser density:
-
-1. **Bare module boxes by default:** Inside a large architecture `<svg>` (≥10 nodes), put **only the Module Name** inside each box (Geist 600, centered). Omit per-node corner type tags (`SVC`, `API`, `DB`, `EXT`) and omit per-node subtitles — let **zone placement, fill/stroke style, optional clean icon (`../diagram-design/references/primitive-icons.md`), and the bottom legend** carry the node category.
-2. **Real module-to-module topology:** Every core module should participate in the orthogonal edge graph. If a diagram has 15 boxes and fewer than 8 inter-box edges, it is a box list, not an architecture diagram.
-3. **Short edge labels only:** ≤12 chars (`HTTPS`, `gRPC`, `MQ`, `SQL`, `CACHE`, `PUB/SUB`), placed on an opaque `paper` mask with a 6–10px gap from the stroke. Skip labels when the protocol is uniform and obvious from the legend.
-4. **4px grid & generous lanes:** Keep ≥48–64px horizontal alley space between tiers so fanned orthogonal elbows (`r=8`, ports ≥12px apart) stay effortless to trace without crossings.
-5. **No procedural flows inside architecture maps:** Never draw numbered walkthrough steps (`1A → 1B → 2A → 2B`) inside an architecture diagram. Extract every detailed flow into a **Sequence Diagram** (first choice) or **Flowchart** (second choice).
+1. **Layered Panorama vs. Service Topology:**
+   - If the reader asks for a **"platform architecture panorama", "tech stack landscape", "capability matrix / system blueprint"** where layers, domains, coverage, and shared foundations are the story → use **Layered Panorama** (`template-layered-panorama.html`). Do NOT force it into a left-to-right flow chart!
+   - If the reader asks **"how do these services call each other / what is the runtime topology and protocol boundary"** → use **Service Topology** (`template-service-topology.html`).
+2. **Detailed Flows Always Leave the Architecture Map:**
+   - Never draw numbered multi-step walkthroughs (`1A → 1B → 2A → 2B`) inside either a Layered Panorama or a Service Topology.
+   - Multi-service interactions → **Extended Sequence Diagram** (1st choice).
+   - Single-actor decision branching → **Flowchart / Swimlane** (2nd choice).
+3. **Bare Nodes Everywhere:**
+   - Omit per-node corner type tags (`SVC`, `API`, `SCHEMA`, `HOOKS`, `NO CHANGE`), omit subtitles inside boxes, and omit multi-sentence prose inside leaf tiles. Put necessary caveats strictly outside the canvas in superscript footnotes or external keyed cards.
 
 ---
 
-## 3. When to Split into a Multi-Diagram Pack
+## 3. Multi-Diagram Pack Naming
 
-Split cleanly into multiple focused `.html` files whenever a single system story crosses concerns:
+When documenting a large system across structure + flows + internals, emit clean sibling `.html` files:
 
-| File | Focus | Type |
+| File | Focus | Archetype |
 |---|---|---|
-| `01-architecture.html` | Whole-system tiers, boundaries, module relationships + 2–5 external keyed cards (`①..⑤`) | **Extended Architecture SVG** |
-| `02-sequence-<flow>.html` | End-to-end synchronous & asynchronous interaction trace across services, timeouts, `ALT` branches | **Extended Sequence SVG** *(preferred for detailed flows)* |
-| `03-flow-<decision>.html` | Complex branching/routing/state decision logic within 1–2 actors | **Extended Flowchart / Swimlane SVG** *(when sequence is not the dominant axis)* |
-| `04-module-<name>.html` | Deep internal anatomy (state machine, storage schema, or internal hooks) of one focal module | **Focused Drill-Down SVG** |
-
-Each file remains 100% self-contained, opens cleanly by double-clicking, passes `check_detail.py`, and prints to single-page landscape PDF.
+| `01-panorama.html` | Macro system layers, capability domains, cross-cutting pillars + footnotes | **Layered Panorama** |
+| `02-topology.html` | Runtime service call graph, protocol/trust boundaries + external keyed cards `①..③` | **Service Topology** |
+| `03-sequence-<flow>.html` | End-to-end request/event flow, retries, timeouts, `ALT` branches | **Extended Sequence** *(preferred for detailed flows)* |
+| `04-module-<name>.html` | Deep internal anatomy (state machine, storage model) of one focal module | **Focused Drill-Down** |

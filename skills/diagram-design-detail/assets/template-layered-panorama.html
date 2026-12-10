@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cloud Reliability &amp; Observability · Layered Panorama</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      /* Inherited diagram-design editorial palette */
+      --color-paper:       #f5f5f5;
+      --color-surface:     #ffffff;
+      --color-ink:         #2d3142;
+      --color-muted:       #4f5d75;
+      --color-soft:        #5a6580;
+      --color-rule:        rgba(45, 49, 66, 0.14);
+      --color-rule-strong: rgba(45, 49, 66, 0.28);
+      /* 3 restrained semantic capability states (low-saturation editorial fills) */
+      --state-ctrl-bg:     rgba(191, 69, 32, 0.10);
+      --state-ctrl-ink:    #7d2910;
+      --state-obs-bg:      rgba(46, 90, 168, 0.10);
+      --state-obs-ink:     #1e3f7a;
+      --state-plan-bg:     rgba(45, 49, 66, 0.06);
+      --state-plan-ink:    #4f5d75;
+      --font-serif:        'Instrument Serif', 'Noto Serif', 'Songti SC', 'Noto Serif SC', Georgia, serif;
+      --font-sans:         'Geist', 'PingFang SC', 'Noto Sans SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+      --font-mono:         'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      padding: 24px 22px 28px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .panorama-page {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .header {
+      text-align: center;
+      padding-bottom: 4px;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: 28px;
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      line-height: 1.15;
+      color: var(--color-ink);
+    }
+
+    /* Macro Horizontal Layer */
+    .layer-band {
+      background: var(--color-surface);
+      border: 1px solid var(--color-rule-strong);
+      border-radius: 6px;
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .layer-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-ink);
+      letter-spacing: -0.005em;
+    }
+
+    /* Layer 1: Domain Capability Groups */
+    .domain-row {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 1fr 0.55fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+    .domain-box {
+      border: 1px solid var(--color-rule-strong);
+      border-radius: 5px;
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      gap: 10px;
+      align-items: center;
+      background: var(--color-surface);
+    }
+    .domain-box.ext-slot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-style: dashed;
+      color: var(--color-soft);
+      font-family: var(--font-mono);
+      font-size: 14px;
+    }
+    .domain-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-ink);
+      line-height: 1.3;
+    }
+
+    /* Layer 2: Main Stack + Right Cross-Cutting Pillar */
+    .layer-with-pillar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 236px;
+      gap: 12px;
+      align-items: stretch;
+    }
+    .sublayer-stack {
+      display: flex;
+      flex-direction: column;
+    }
+    .sublayer-box {
+      border: 1px solid var(--color-rule);
+      border-radius: 5px;
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: 82px 1fr;
+      gap: 10px;
+      align-items: center;
+      background: var(--color-surface);
+    }
+    .sublayer-name {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--color-ink);
+      line-height: 1.3;
+    }
+
+    /* Subtle macro inter-layer directional arrows (SVG) */
+    .layer-connector {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      height: 22px;
+    }
+
+    /* Inner sub-group row inside a sublayer */
+    .subgroup-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .subgroup-row.cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .subgroup-row.cols-2-wide {
+      grid-template-columns: 1.45fr 1fr;
+    }
+    .subgroup-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .subgroup-box {
+      border: 1px solid var(--color-rule);
+      border-radius: 4px;
+      padding: 8px 10px;
+      display: grid;
+      grid-template-columns: 68px 1fr;
+      gap: 8px;
+      align-items: center;
+      background: rgba(245, 245, 245, 0.42);
+    }
+    .subgroup-name {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--color-muted);
+      line-height: 1.25;
+    }
+
+    /* Right Cross-Cutting Pillar */
+    .side-pillar {
+      border: 1px solid var(--color-rule-strong);
+      border-radius: 5px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: rgba(245, 245, 245, 0.48);
+    }
+    .pillar-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-ink);
+    }
+    .pillar-section {
+      background: var(--color-surface);
+      border: 1px solid var(--color-rule);
+      border-radius: 4px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+    }
+    .pillar-section-title {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--color-muted);
+    }
+
+    /* Layer 3: Infrastructure Foundation */
+    .infra-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.15fr 0.72fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+    .infra-box {
+      border: 1px solid var(--color-rule-strong);
+      border-radius: 5px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--color-surface);
+    }
+    .infra-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--color-ink);
+    }
+
+    /* Clean Bare Leaf Capability Tiles (NO subtitles, NO corner tags!) */
+    .tile-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .tile-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tile-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .tile-grid.cols-1 { grid-template-columns: 1fr; }
+
+    .leaf-tile {
+      position: relative;
+      border-radius: 3px;
+      padding: 5px 8px;
+      text-align: center;
+      font-size: 10.5px;
+      font-weight: 500;
+      line-height: 1.25;
+      background: var(--state-plan-bg);
+      color: var(--state-plan-ink);
+    }
+    .leaf-tile.ctrl {
+      background: var(--state-ctrl-bg);
+      color: var(--state-ctrl-ink);
+    }
+    .leaf-tile.obs {
+      background: var(--state-obs-bg);
+      color: var(--state-obs-ink);
+    }
+    .leaf-tile.plan {
+      background: var(--state-plan-bg);
+      color: var(--state-plan-ink);
+    }
+
+    /* Crisp superscript footnote anchor on specific tiles */
+    .fn-ref {
+      font-family: var(--font-mono);
+      font-size: 8px;
+      font-weight: 600;
+      vertical-align: super;
+      margin-left: 2px;
+      color: var(--color-ink);
+    }
+
+    /* External Legend & Superscript Footnote Strip (strictly outside layers) */
+    .footnote-bar {
+      background: var(--color-surface);
+      border: 1px solid var(--color-rule);
+      border-radius: 6px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      font-size: 10.5px;
+      color: var(--color-muted);
+      padding-bottom: 7px;
+      border-bottom: 1px solid rgba(45, 49, 66, 0.08);
+    }
+    .legend-heading {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--color-soft);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .swatch {
+      width: 18px;
+      height: 11px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .swatch.ctrl { background: var(--state-ctrl-bg); border: 1px solid rgba(191, 69, 32, 0.28); }
+    .swatch.obs  { background: var(--state-obs-bg); border: 1px solid rgba(46, 90, 168, 0.28); }
+    .swatch.plan { background: var(--state-plan-bg); border: 1px solid rgba(45, 49, 66, 0.16); }
+
+    .footnotes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px 20px;
+      font-size: 10.5px;
+      color: var(--color-muted);
+      line-height: 1.45;
+    }
+    .fn-item {
+      display: flex;
+      gap: 6px;
+      align-items: baseline;
+    }
+    .fn-num {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--color-ink);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 1120px) {
+      .domain-row, .infra-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .layer-with-pillar { grid-template-columns: 1fr; }
+      .footnotes { grid-template-columns: 1fr; }
+    }
+    @media print {
+      @page { size: landscape; margin: 8mm; }
+      body { background: #ffffff; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .panorama-page { max-width: none; gap: 9px; }
+    }
+  </style>
+</head>
+<body data-diagram-kind="layered-panorama">
+  <main class="panorama-page">
+    <header class="header">
+      <h1>Cloud Reliability &amp; Observability Blueprint</h1>
+    </header>
+
+    <!-- ==================== LAYER 1: DOMAIN CAPABILITIES ==================== -->
+    <section class="layer-band">
+      <h2 class="layer-title">Domain &amp; Experience Reliability</h2>
+      <div class="domain-row">
+        <div class="domain-box">
+          <div class="domain-name">Traffic Control</div>
+          <div class="tile-grid">
+            <div class="leaf-tile ctrl">Rate Limiting</div>
+            <div class="leaf-tile ctrl">Circuit Breaker</div>
+            <div class="leaf-tile obs">Traffic Shadow</div>
+            <div class="leaf-tile obs">Geo Routing</div>
+            <div class="leaf-tile obs">Load Shedding</div>
+            <div class="leaf-tile plan">Adaptive Retry</div>
+          </div>
+        </div>
+
+        <div class="domain-box">
+          <div class="domain-name">Release Safety</div>
+          <div class="tile-grid cols-1">
+            <div class="leaf-tile ctrl">Canary Rollout</div>
+            <div class="leaf-tile obs">Feature Flags<sup class="fn-ref" data-callout-anchor="1">1</sup></div>
+            <div class="leaf-tile obs">Auto Rollback</div>
+            <div class="leaf-tile plan">Config Diff</div>
+          </div>
+        </div>
+
+        <div class="domain-box">
+          <div class="domain-name">Resilience Drills</div>
+          <div class="tile-grid cols-1">
+            <div class="leaf-tile plan">Fault Injection</div>
+            <div class="leaf-tile plan">Region Failover</div>
+            <div class="leaf-tile plan">Capacity Stress</div>
+            <div class="leaf-tile plan">Game Days</div>
+          </div>
+        </div>
+
+        <div class="domain-box ext-slot" aria-label="Future domain extensions">...</div>
+      </div>
+    </section>
+
+    <!-- ==================== LAYER 2: RUNTIME PLATFORM + SIDE PILLAR ==================== -->
+    <section class="layer-band">
+      <h2 class="layer-title">Application Runtime Observability</h2>
+      <div class="layer-with-pillar">
+        <div class="sublayer-stack">
+          <!-- Sub-layer 2A: Edge & Ingress -->
+          <div class="sublayer-box">
+            <div class="sublayer-name">Edge &amp; Ingress</div>
+            <div class="subgroup-row">
+              <div class="subgroup-box">
+                <div class="subgroup-name">Protocol &amp; TLS</div>
+                <div class="tile-grid cols-3">
+                  <div class="leaf-tile ctrl">HTTP/2</div>
+                  <div class="leaf-tile ctrl">gRPC</div>
+                  <div class="leaf-tile ctrl">mTLS</div>
+                  <div class="leaf-tile obs">WebSocket</div>
+                  <div class="leaf-tile obs">DNS Check</div>
+                  <div class="leaf-tile plan">QUIC</div>
+                </div>
+              </div>
+              <div class="subgroup-box">
+                <div class="subgroup-name">Access Policy</div>
+                <div class="tile-grid cols-3">
+                  <div class="leaf-tile ctrl">JWT Auth</div>
+                  <div class="leaf-tile obs">WAF Filter</div>
+                  <div class="leaf-tile obs">CORS Rules</div>
+                  <div class="leaf-tile obs">IP Allowlist</div>
+                  <div class="leaf-tile plan">Bot Shield</div>
+                  <div class="leaf-tile plan">Quota</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Macro Inter-Layer Arrows (Edge <-> Service Runtime) -->
+          <div class="layer-connector" aria-hidden="true">
+            <svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true">
+              <line x1="12" y1="2" x2="12" y2="16" stroke="#5a6580" stroke-width="1" stroke-dasharray="2.5,2.5"/>
+              <polygon points="8,13 12,19 16,13" fill="#5a6580"/>
+            </svg>
+            <svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true">
+              <line x1="12" y1="4" x2="12" y2="18" stroke="#5a6580" stroke-width="1" stroke-dasharray="2.5,2.5"/>
+              <polygon points="8,7 12,1 16,7" fill="#5a6580"/>
+            </svg>
+          </div>
+
+          <!-- Sub-layer 2B: Service Execution -->
+          <div class="sublayer-box">
+            <div class="sublayer-name">Service Execution</div>
+            <div class="subgroup-col">
+              <div class="subgroup-row cols-2-wide">
+                <div class="subgroup-box">
+                  <div class="subgroup-name">RPC &amp; Events</div>
+                  <div class="tile-grid cols-4">
+                    <div class="leaf-tile ctrl">Sync RPC</div>
+                    <div class="leaf-tile ctrl">Queue Pub</div>
+                    <div class="leaf-tile ctrl">Queue Sub</div>
+                    <div class="leaf-tile obs">Dead Letter</div>
+                  </div>
+                </div>
+                <div class="subgroup-box">
+                  <div class="subgroup-name">IPC &amp; Hooks</div>
+                  <div class="tile-grid">
+                    <div class="leaf-tile obs">Sidecar<sup class="fn-ref" data-callout-anchor="2">2</sup></div>
+                    <div class="leaf-tile obs">Webhooks</div>
+                    <div class="leaf-tile obs">Cron Jobs</div>
+                    <div class="leaf-tile plan">Plugin Bus</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="subgroup-row cols-3">
+                <div class="subgroup-box">
+                  <div class="subgroup-name">SLO Signals</div>
+                  <div class="tile-grid">
+                    <div class="leaf-tile ctrl">P99 Latency</div>
+                    <div class="leaf-tile ctrl">Error Rate</div>
+                    <div class="leaf-tile ctrl">Throughput</div>
+                    <div class="leaf-tile obs">Saturation</div>
+                  </div>
+                </div>
+                <div class="subgroup-box">
+                  <div class="subgroup-name">App State</div>
+                  <div class="tile-grid">
+                    <div class="leaf-tile ctrl">Health Probe</div>
+                    <div class="leaf-tile ctrl">Warmup</div>
+                    <div class="leaf-tile obs">Conn Pool</div>
+                    <div class="leaf-tile plan">Heap Dump</div>
+                  </div>
+                </div>
+                <div class="subgroup-box">
+                  <div class="subgroup-name">Runtime Cost</div>
+                  <div class="tile-grid">
+                    <div class="leaf-tile obs">CPU Usage</div>
+                    <div class="leaf-tile obs">RSS Memory</div>
+                    <div class="leaf-tile obs">GC Pause</div>
+                    <div class="leaf-tile plan">Flamegraph</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Macro Inter-Layer Arrows (Service Runtime <-> Storage) -->
+          <div class="layer-connector" aria-hidden="true">
+            <svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true">
+              <line x1="12" y1="2" x2="12" y2="16" stroke="#5a6580" stroke-width="1" stroke-dasharray="2.5,2.5"/>
+              <polygon points="8,13 12,19 16,13" fill="#5a6580"/>
+            </svg>
+            <svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true">
+              <line x1="12" y1="4" x2="12" y2="18" stroke="#5a6580" stroke-width="1" stroke-dasharray="2.5,2.5"/>
+              <polygon points="8,7 12,1 16,7" fill="#5a6580"/>
+            </svg>
+          </div>
+
+          <!-- Sub-layer 2C: Data & Storage -->
+          <div class="sublayer-box">
+            <div class="sublayer-name">Data &amp; Storage</div>
+            <div class="subgroup-row cols-3">
+              <div class="subgroup-box">
+                <div class="subgroup-name">Storage Tier</div>
+                <div class="tile-grid">
+                  <div class="leaf-tile obs">SQL Primary</div>
+                  <div class="leaf-tile obs">Redis Cache</div>
+                </div>
+              </div>
+              <div class="subgroup-box">
+                <div class="subgroup-name">Data Integrity</div>
+                <div class="tile-grid">
+                  <div class="leaf-tile obs">Schema Meta<sup class="fn-ref" data-callout-anchor="3">3</sup></div>
+                  <div class="leaf-tile ctrl">Snapshots</div>
+                </div>
+              </div>
+              <div class="subgroup-box">
+                <div class="subgroup-name">Access Audit<sup class="fn-ref" data-callout-anchor="4">4</sup></div>
+                <div class="tile-grid">
+                  <div class="leaf-tile ctrl">Slow Query</div>
+                  <div class="leaf-tile ctrl">Write Audit</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Cross-Cutting Governance Pillar -->
+        <aside class="side-pillar" aria-label="Cross-cutting telemetry and metadata">
+          <div class="pillar-title">Cross-Cutting Signals</div>
+
+          <div class="pillar-section">
+            <div class="pillar-section-title">Service Metadata</div>
+            <div class="tile-grid">
+              <div class="leaf-tile obs">Owner Map</div>
+              <div class="leaf-tile obs">Version Tag</div>
+              <div class="leaf-tile obs">Build SHA</div>
+              <div class="leaf-tile obs">Dep Graph</div>
+              <div class="leaf-tile obs">SLO Target</div>
+              <div class="leaf-tile plan">Cost Center</div>
+            </div>
+          </div>
+
+          <div class="pillar-section">
+            <div class="pillar-section-title">Tracing &amp; Logs</div>
+            <div class="tile-grid">
+              <div class="leaf-tile obs">Trace Spans</div>
+              <div class="leaf-tile obs">Access Logs</div>
+              <div class="leaf-tile obs">Audit Trail</div>
+              <div class="leaf-tile obs">Log Metrics</div>
+            </div>
+            <div class="pillar-section-title">Incidents</div>
+            <div class="tile-grid">
+              <div class="leaf-tile obs">Error Spike</div>
+              <div class="leaf-tile obs">OOM Crash</div>
+              <div class="leaf-tile obs">Deadlock</div>
+              <div class="leaf-tile plan">Auto Triage</div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== LAYER 3: INFRASTRUCTURE FOUNDATION ==================== -->
+    <section class="layer-band">
+      <h2 class="layer-title">Infrastructure &amp; Cluster Foundation</h2>
+      <div class="infra-row">
+        <div class="infra-box">
+          <div class="infra-title">Network Fabric</div>
+          <div class="tile-grid">
+            <div class="leaf-tile obs">VPC Routing</div>
+            <div class="leaf-tile obs">Ingress LB</div>
+            <div class="leaf-tile plan">Packet Loss</div>
+            <div class="leaf-tile plan">Bandwidth</div>
+          </div>
+        </div>
+
+        <div class="infra-box">
+          <div class="infra-title">Compute &amp; Scheduling</div>
+          <div class="tile-grid">
+            <div class="leaf-tile obs">Node Pool</div>
+            <div class="leaf-tile obs">Autoscaler</div>
+            <div class="leaf-tile obs">Pod Quota</div>
+            <div class="leaf-tile plan">Spot Preempt</div>
+          </div>
+        </div>
+
+        <div class="infra-box">
+          <div class="infra-title">Security &amp; Secrets</div>
+          <div class="tile-grid cols-3">
+            <div class="leaf-tile obs">IAM Policy</div>
+            <div class="leaf-tile obs">KMS Keys</div>
+            <div class="leaf-tile obs">RBAC</div>
+            <div class="leaf-tile plan">Cert Rotate</div>
+            <div class="leaf-tile plan">SBOM Scan</div>
+            <div class="leaf-tile plan">Sandbox</div>
+          </div>
+        </div>
+
+        <div class="infra-box">
+          <div class="infra-title">Host Hardware</div>
+          <div class="tile-grid cols-1">
+            <div class="leaf-tile obs">Region / AZ</div>
+            <div class="leaf-tile obs">Instance SKU</div>
+            <div class="leaf-tile obs">NVMe Disk</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== EXTERNAL LEGEND & SUPERSCRIPT FOOTNOTES ==================== -->
+    <footer class="footnote-bar" aria-label="Legend and footnotes">
+      <div class="legend-row">
+        <span class="legend-heading">Legend</span>
+        <span class="legend-item"><i class="swatch ctrl"></i>Observable &amp; Controllable</span>
+        <span class="legend-item"><i class="swatch obs"></i>Observable</span>
+        <span class="legend-item"><i class="swatch plan"></i>Planned / Manual</span>
+      </div>
+      <div class="footnotes">
+        <div class="fn-item" data-callout-key="1">
+          <span class="fn-num">1</span>
+          <span>Feature Flags support per-tenant percentage rollout without redeployment.</span>
+        </div>
+        <div class="fn-item" data-callout-key="2">
+          <span class="fn-num">2</span>
+          <span>Sidecar proxies handle mTLS and trace propagation transparently for workloads.</span>
+        </div>
+        <div class="fn-item" data-callout-key="3">
+          <span class="fn-num">3</span>
+          <span>Schema Meta tracks migration versions, table ownership, and retention TTLs.</span>
+        </div>
+        <div class="fn-item" data-callout-key="4">
+          <span class="fn-num">4</span>
+          <span>Access Audit captures read/write anomalies and slow queries above SLA thresholds.</span>
+        </div>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>
