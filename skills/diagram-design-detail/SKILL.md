@@ -3,7 +3,7 @@ name: diagram-design-detail
 description: Create large layered architecture panoramas (capability/domain blueprints with bare leaf tiles and external footnotes), service topology diagrams, extended multi-service sequence diagrams, and complex flowcharts by preserving diagram-design's editorial aesthetic while relaxing its 9-node / 5-lifeline complexity caps. Places necessary detail notes outside the diagram in keyed reference cards or footnotes, and routes detailed flows to sequence diagrams first.
 license: MIT
 metadata:
-  version: "2.1"
+  version: "2.2"
 ---
 
 # Diagram Design Detail
@@ -90,3 +90,13 @@ Resolve the installed `diagram-design-detail` directory as `<skill-dir>` (e.g., 
    python3 <skill-dir>/scripts/render_png.py <path/to/diagram.html> <path/to/preview.png>
    ```
    Inspect the rendered PNG before delivering to verify clean visual rhythm, zero text clipping, zero clutter, and accurate cross-reference keys.
+6. **Delivery Format (HTML Source + Direct Inline Image — NO `.png` file links):**
+   - For every finished diagram, present exactly **two items**:
+     1. The self-contained **`.html` source file** (for editing, browser viewing, or vector landscape PDF printing);
+     2. The **rendered `@2x` PNG embedded directly inline** using standard Markdown image syntax with its absolute path:
+        ```markdown
+        ![Concise Diagram Caption](/absolute/path/to/diagram.png)
+        ```
+   - **Do NOT provide the PNG as a clickable file link** (such as `[diagram.png](file:///...)`), and never reply with only an `.html` link—IDE and agent hosts often open `.html` links as raw source code instead of rendering them.
+   - **Output path hygiene:** Unless the user asks to save into their workspace, keep generated `.html` and `.png` files in the host's session artifact/scratch directory so the repository stays clean. If the `.html` is saved in the workspace AND the host requires inline images to sit inside its session artifact directory, render (or copy) the `.png` into that artifact directory and embed that absolute path.
+   - **Fallback:** Only omit the inline image if local Chrome/Chromium is unavailable and `render_png.py` fails; report that explicitly and provide the `.html` source file.
